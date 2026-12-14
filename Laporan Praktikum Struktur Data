@@ -1,0 +1,548 @@
+# Laporan Praktikum Struktur Data
+## Modul 13 – Multi Linked List
+
+**Nama:** Hafis Saputra  
+**NIM:** 109082500087
+
+## 1. Dasar Teori
+
+### A. Multi Linked List
+Multi Linked List merupakan sekumpulan list yang saling terhubung. Struktur ini memiliki list induk dan list anak. Setiap elemen pada list induk dapat memiliki list anak sendiri. Oleh karena itu, operasi terhadap elemen anak dilakukan melalui induknya.
+
+### B. Operasi Multi Linked List
+Operasi yang digunakan meliputi insert induk, insert anak, pencarian elemen, delete anak, dan delete induk. Jika elemen induk dihapus, seluruh elemen anak yang terhubung dengannya juga harus dihapus.
+
+### C. Circular Linked List
+Circular Linked List adalah linked list yang simpul terakhirnya menunjuk kembali ke simpul pertama. Pada latihan modul, setiap simpul menyimpan data mahasiswa berupa nama, NIM, jenis kelamin, dan IPK. Pencarian mahasiswa dilakukan berdasarkan NIM.
+
+## 2. Guided
+
+Implementasi praktikum terdiri dari dua bagian, yaitu ADT Multi Linked List dan ADT Circular Linked List untuk data mahasiswa.
+
+### 2.1 Multi Linked List
+
+#### Kode `multilist.h`
+```cpp
+#ifndef MULTILIST_H_INCLUDED
+#define MULTILIST_H_INCLUDED
+
+#include <iostream>
+using namespace std;
+
+#define Nil nullptr
+using infotypeanak = int;
+using infotypeinduk = int;
+
+struct elemen_list_anak;
+struct elemen_list_induk;
+using address_anak = elemen_list_anak*;
+using address = elemen_list_induk*;
+
+struct listanak {
+    address_anak first;
+    address_anak last;
+};
+
+struct elemen_list_anak {
+    infotypeanak info;
+    address_anak next;
+    address_anak prev;
+};
+
+struct elemen_list_induk {
+    infotypeinduk info;
+    listanak lanak;
+    address next;
+    address prev;
+};
+
+struct listinduk {
+    address first;
+    address last;
+};
+
+bool ListEmpty(const listinduk& L);
+bool ListEmptyAnak(const listanak& L);
+void CreateList(listinduk& L);
+void CreateListAnak(listanak& L);
+address alokasi(infotypeinduk X);
+address_anak alokasiAnak(infotypeanak X);
+void dealokasi(address& P);
+void dealokasiAnak(address_anak& P);
+address findElm(const listinduk& L, infotypeinduk X);
+address_anak findElm(const listanak& L, infotypeanak X);
+bool fFindElm(const listinduk& L, address P);
+bool fFindElmanak(const listanak& L, address_anak P);
+address findBefore(const listinduk& L, address P);
+address_anak findBeforeAnak(const listanak& L, address_anak P);
+void insertFirst(listinduk& L, address P);
+void insertAfter(listinduk& L, address P, address Prec);
+void insertLast(listinduk& L, address P);
+void insertFirstAnak(listanak& L, address_anak P);
+void insertAfterAnak(listanak& L, address_anak P, address_anak Prec);
+void insertLastAnak(listanak& L, address_anak P);
+void delFirst(listinduk& L, address& P);
+void delLast(listinduk& L, address& P);
+void delAfter(listinduk& L, address& P, address Prec);
+void delP(listinduk& L, infotypeinduk X);
+void delFirstAnak(listanak& L, address_anak& P);
+void delLastAnak(listanak& L, address_anak& P);
+void delAfterAnak(listanak& L, address_anak& P, address_anak Prec);
+void delPAnak(listanak& L, infotypeanak X);
+void printInfo(const listinduk& L);
+void printInfoAnak(const listanak& L);
+int nbList(const listinduk& L);
+int nbListAnak(const listanak& L);
+void delAll(listinduk& L);
+
+#endif
+```
+
+File `multilist.h` berisi deklarasi struktur list induk, list anak, tipe address, serta prototype fungsi yang digunakan.
+
+#### Kode `multilist.cpp`
+```cpp
+#include "multilist.h"
+
+bool ListEmpty(const listinduk& L) { return L.first == Nil; }
+bool ListEmptyAnak(const listanak& L) { return L.first == Nil; }
+void CreateList(listinduk& L) { L.first = L.last = Nil; }
+void CreateListAnak(listanak& L) { L.first = L.last = Nil; }
+
+address alokasi(infotypeinduk X) {
+    address P = new elemen_list_induk;
+    if (P) { P->info = X; P->next = P->prev = Nil; CreateListAnak(P->lanak); }
+    return P;
+}
+address_anak alokasiAnak(infotypeanak X) {
+    address_anak P = new elemen_list_anak;
+    if (P) { P->info = X; P->next = P->prev = Nil; }
+    return P;
+}
+void dealokasi(address& P) { delete P; P = Nil; }
+void dealokasiAnak(address_anak& P) { delete P; P = Nil; }
+
+address findElm(const listinduk& L, infotypeinduk X) {
+    for (address P = L.first; P != Nil; P = P->next) if (P->info == X) return P;
+    return Nil;
+}
+address_anak findElm(const listanak& L, infotypeanak X) {
+    for (address_anak P = L.first; P != Nil; P = P->next) if (P->info == X) return P;
+    return Nil;
+}
+bool fFindElm(const listinduk& L, address P) {
+    for (address Q = L.first; Q != Nil; Q = Q->next) if (Q == P) return true;
+    return false;
+}
+bool fFindElmanak(const listanak& L, address_anak P) {
+    for (address_anak Q = L.first; Q != Nil; Q = Q->next) if (Q == P) return true;
+    return false;
+}
+address findBefore(const listinduk& L, address P) { return (P == Nil || P == L.first) ? Nil : P->prev; }
+address_anak findBeforeAnak(const listanak& L, address_anak P) { return (P == Nil || P == L.first) ? Nil : P->prev; }
+
+void insertFirst(listinduk& L, address P) {
+    if (!P) return;
+    P->prev = Nil; P->next = L.first;
+    if (L.first) L.first->prev = P; else L.last = P;
+    L.first = P;
+}
+void insertAfter(listinduk& L, address P, address Prec) {
+    if (!P || !Prec || !fFindElm(L, Prec)) return;
+    P->prev = Prec; P->next = Prec->next;
+    if (Prec->next) Prec->next->prev = P; else L.last = P;
+    Prec->next = P;
+}
+void insertLast(listinduk& L, address P) {
+    if (!P) return;
+    P->next = Nil; P->prev = L.last;
+    if (L.last) L.last->next = P; else L.first = P;
+    L.last = P;
+}
+void insertFirstAnak(listanak& L, address_anak P) {
+    if (!P) return;
+    P->prev = Nil; P->next = L.first;
+    if (L.first) L.first->prev = P; else L.last = P;
+    L.first = P;
+}
+void insertAfterAnak(listanak& L, address_anak P, address_anak Prec) {
+    if (!P || !Prec || !fFindElmanak(L, Prec)) return;
+    P->prev = Prec; P->next = Prec->next;
+    if (Prec->next) Prec->next->prev = P; else L.last = P;
+    Prec->next = P;
+}
+void insertLastAnak(listanak& L, address_anak P) {
+    if (!P) return;
+    P->next = Nil; P->prev = L.last;
+    if (L.last) L.last->next = P; else L.first = P;
+    L.last = P;
+}
+
+void delFirstAnak(listanak& L, address_anak& P) {
+    P = L.first; if (!P) return;
+    L.first = P->next;
+    if (L.first) L.first->prev = Nil; else L.last = Nil;
+    P->next = P->prev = Nil;
+}
+void delLastAnak(listanak& L, address_anak& P) {
+    P = L.last; if (!P) return;
+    L.last = P->prev;
+    if (L.last) L.last->next = Nil; else L.first = Nil;
+    P->next = P->prev = Nil;
+}
+void delAfterAnak(listanak& L, address_anak& P, address_anak Prec) {
+    P = Nil; if (!Prec || !fFindElmanak(L, Prec) || !Prec->next) return;
+    P = Prec->next; Prec->next = P->next;
+    if (P->next) P->next->prev = Prec; else L.last = Prec;
+    P->next = P->prev = Nil;
+}
+void delPAnak(listanak& L, infotypeanak X) {
+    address_anak P = findElm(L, X), temp = Nil; if (!P) return;
+    if (P == L.first) delFirstAnak(L, temp);
+    else if (P == L.last) delLastAnak(L, temp);
+    else delAfterAnak(L, temp, P->prev);
+    dealokasiAnak(temp);
+}
+void delFirst(listinduk& L, address& P) {
+    P = L.first; if (!P) return;
+    L.first = P->next;
+    if (L.first) L.first->prev = Nil; else L.last = Nil;
+    P->next = P->prev = Nil;
+}
+void delLast(listinduk& L, address& P) {
+    P = L.last; if (!P) return;
+    L.last = P->prev;
+    if (L.last) L.last->next = Nil; else L.first = Nil;
+    P->next = P->prev = Nil;
+}
+void delAfter(listinduk& L, address& P, address Prec) {
+    P = Nil; if (!Prec || !fFindElm(L, Prec) || !Prec->next) return;
+    P = Prec->next; Prec->next = P->next;
+    if (P->next) P->next->prev = Prec; else L.last = Prec;
+    P->next = P->prev = Nil;
+}
+void delP(listinduk& L, infotypeinduk X) {
+    address P = findElm(L, X), temp = Nil; if (!P) return;
+    if (P == L.first) delFirst(L, temp);
+    else if (P == L.last) delLast(L, temp);
+    else delAfter(L, temp, P->prev);
+    while (!ListEmptyAnak(temp->lanak)) { address_anak A; delFirstAnak(temp->lanak, A); dealokasiAnak(A); }
+    dealokasi(temp);
+}
+void printInfoAnak(const listanak& Lanak) {
+    for (address_anak P = Lanak.first; P; P = P->next) cout << P->info << (P->next ? " <-> " : "");
+    if (ListEmptyAnak(Lanak)) cout << "(tidak ada anak)";
+}
+void printInfo(const listinduk& L) {
+    if (ListEmpty(L)) { cout << "List induk kosong.\n"; return; }
+    for (address P = L.first; P; P = P->next) {
+        cout << "Induk " << P->info << " : "; printInfoAnak(P->lanak); cout << '\n';
+    }
+}
+int nbList(const listinduk& L) { int n = 0; for (address P=L.first; P; P=P->next) ++n; return n; }
+int nbListAnak(const listanak& L) { int n = 0; for (address_anak P=L.first; P; P=P->next) ++n; return n; }
+void delAll(listinduk& L) {
+    while (!ListEmpty(L)) { address P; delFirst(L, P); while (!ListEmptyAnak(P->lanak)) { address_anak A; delFirstAnak(P->lanak, A); dealokasiAnak(A); } dealokasi(P); }
+}
+```
+
+File `multilist.cpp` berisi implementasi alokasi, pencarian, penyisipan, penghapusan, pencetakan, dan penghitungan jumlah elemen.
+
+#### Kode `main.cpp`
+```cpp
+#include "multilist.h"
+
+int main() {
+    listinduk L;
+    CreateList(L);
+
+    // Membuat tiga elemen induk.
+    address peg1 = alokasi(1);
+    address peg2 = alokasi(2);
+    address peg3 = alokasi(3);
+    insertLast(L, peg1);
+    insertLast(L, peg2);
+    insertLast(L, peg3);
+
+    // Menambahkan elemen anak ke masing-masing induk.
+    insertLastAnak(peg1->lanak, alokasiAnak(101));
+    insertLastAnak(peg1->lanak, alokasiAnak(102));
+    insertLastAnak(peg1->lanak, alokasiAnak(103));
+    insertLastAnak(peg2->lanak, alokasiAnak(201));
+    insertLastAnak(peg2->lanak, alokasiAnak(202));
+    insertLastAnak(peg3->lanak, alokasiAnak(301));
+
+    cout << "=== MULTI LINKED LIST ===\n";
+    printInfo(L);
+    cout << "Jumlah induk : " << nbList(L) << '\n';
+    cout << "Jumlah anak pada induk 1 : " << nbListAnak(peg1->lanak) << '\n';
+
+    cout << "\nHapus anak 102 dari induk 1.\n";
+    delPAnak(peg1->lanak, 102);
+    printInfo(L);
+
+    cout << "\nHapus induk 2 beserta seluruh anaknya.\n";
+    delP(L, 2);
+    printInfo(L);
+
+    delAll(L);
+    cout << "\nSemua list telah dibersihkan. Jumlah induk: " << nbList(L) << '\n';
+    return 0;
+}
+```
+
+File `main.cpp` digunakan untuk membuat tiga elemen induk, menambahkan elemen anak, menguji penghapusan anak dan induk, serta membersihkan seluruh list.
+
+### 2.2 Circular Linked List Mahasiswa
+
+#### Kode `circularlist.h`
+```cpp
+#ifndef CIRCULARLIST_H_INCLUDED
+#define CIRCULARLIST_H_INCLUDED
+
+#include <string>
+#include <iostream>
+using namespace std;
+#define Nil nullptr
+
+struct mahasiswa {
+    string nama;
+    string nim;
+    char jenis_kelamin;
+    float ipk;
+};
+using infotype = mahasiswa;
+struct ElmList;
+using address = ElmList*;
+struct ElmList { infotype info; address next; };
+struct List { address First; };
+
+void createList(List& L);
+address alokasi(const infotype& x);
+void dealokasi(address& P);
+void insertFirst(List& L, address P);
+void insertAfter(List& L, address Prec, address P);
+void insertLast(List& L, address P);
+void deleteFirst(List& L, address& P);
+void deleteAfter(List& L, address Prec, address& P);
+void deleteLast(List& L, address& P);
+address findElm(const List& L, const infotype& x);
+void printInfo(const List& L);
+address createData(const string& nama, const string& nim, char jenis_kelamin, float ipk);
+
+#endif
+```
+
+File `circularlist.h` berisi struktur data mahasiswa, struktur simpul circular list, dan deklarasi fungsi.
+
+#### Kode `circularlist.cpp`
+```cpp
+#include "circularlist.h"
+
+void createList(List& L) { L.First = Nil; }
+address alokasi(const infotype& x) {
+    address P = new ElmList;
+    if (P) { P->info = x; P->next = Nil; }
+    return P;
+}
+void dealokasi(address& P) { delete P; P = Nil; }
+void insertFirst(List& L, address P) {
+    if (!P) return;
+    if (!L.First) { L.First = P; P->next = P; return; }
+    address last = L.First;
+    while (last->next != L.First) last = last->next;
+    P->next = L.First; last->next = P; L.First = P;
+}
+void insertAfter(List& L, address Prec, address P) {
+    if (!P || !Prec || !L.First) return;
+    address Q = L.First;
+    do { if (Q == Prec) break; Q = Q->next; } while (Q != L.First);
+    if (Q != Prec) return;
+    P->next = Prec->next; Prec->next = P;
+}
+void insertLast(List& L, address P) {
+    if (!P) return;
+    if (!L.First) { L.First = P; P->next = P; return; }
+    address last = L.First;
+    while (last->next != L.First) last = last->next;
+    last->next = P; P->next = L.First;
+}
+void deleteFirst(List& L, address& P) {
+    P = L.First; if (!P) return;
+    if (P->next == P) L.First = Nil;
+    else { address last = P; while (last->next != L.First) last = last->next; L.First = P->next; last->next = L.First; }
+    P->next = Nil;
+}
+void deleteAfter(List& L, address Prec, address& P) {
+    P = Nil; if (!L.First || !Prec) return;
+    address Q = L.First;
+    do { if (Q == Prec) break; Q = Q->next; } while (Q != L.First);
+    if (Q != Prec || Prec->next == Prec) return;
+    P = Prec->next; Prec->next = P->next;
+    if (P == L.First) L.First = P->next;
+    P->next = Nil;
+}
+void deleteLast(List& L, address& P) {
+    P = Nil; if (!L.First) return;
+    if (L.First->next == L.First) { P = L.First; L.First = Nil; P->next = Nil; return; }
+    address prev = L.First;
+    while (prev->next->next != L.First) prev = prev->next;
+    P = prev->next; prev->next = L.First; P->next = Nil;
+}
+address findElm(const List& L, const infotype& x) {
+    if (!L.First) return Nil;
+    address P = L.First;
+    do { if (P->info.nim == x.nim) return P; P = P->next; } while (P != L.First);
+    return Nil;
+}
+void printInfo(const List& L) {
+    if (!L.First) { cout << "Circular linked list kosong.\n"; return; }
+    address P = L.First;
+    do {
+        cout << "Nama : " << P->info.nama << '\n'
+             << "NIM  : " << P->info.nim << '\n'
+             << "JK   : " << P->info.jenis_kelamin << '\n'
+             << "IPK  : " << P->info.ipk << "\n\n";
+        P = P->next;
+    } while (P != L.First);
+}
+address createData(const string& nama, const string& nim, char jenis_kelamin, float ipk) {
+    infotype x; x.nama = nama; x.nim = nim; x.jenis_kelamin = jenis_kelamin; x.ipk = ipk;
+    return alokasi(x);
+}
+```
+
+File `circularlist.cpp` berisi implementasi createList, alokasi, insert, delete, findElm berdasarkan NIM, dan printInfo.
+
+#### Kode `main.cpp`
+```cpp
+#include "circularlist.h"
+#include <iomanip>
+
+int main() {
+    List L;
+    createList(L);
+    address P1 = createData("Danu", "04", 'L', 4.00f);
+    insertFirst(L, P1);
+    insertLast(L, createData("Fahmi", "06", 'L', 3.45f));
+    insertFirst(L, createData("Bobi", "02", 'L', 3.71f));
+    insertFirst(L, createData("Ali", "01", 'L', 3.30f));
+    insertLast(L, createData("Gita", "07", 'P', 3.75f));
+
+    infotype key{}; key.nim = "07";
+    address found = findElm(L, key);
+    if (found) insertAfter(L, found, createData("Cindi", "03", 'P', 3.50f));
+    key.nim = "02"; found = findElm(L, key);
+    if (found) insertAfter(L, found, createData("Hilmi", "08", 'P', 3.30f));
+    key.nim = "04"; found = findElm(L, key);
+    if (found) insertAfter(L, found, createData("Eli", "05", 'P', 3.40f));
+
+    cout << fixed << setprecision(2);
+    cout << "=== CIRCULAR LINKED LIST MAHASISWA ===\n";
+    printInfo(L);
+
+    // Membersihkan seluruh node agar tidak ada memory leak.
+    while (L.First) { address Hapus; deleteFirst(L, Hapus); dealokasi(Hapus); }
+    return 0;
+}
+```
+
+File `main.cpp` menguji operasi penyisipan data mahasiswa di awal, akhir, dan setelah elemen tertentu.
+
+## 3. Unguided
+
+ss output: https://github.com/apinghapis29-code/modul-13/blob/b94c7f314a7633de6fc154ee453613986e818a35/Cuplikan%20layar%202026-12-14%20202805.png
+
+### 3.1 Hasil Output Multi Linked List
+ss output: https://github.com/apinghapis29-code/modul-13/blob/b94c7f314a7633de6fc154ee453613986e818a35/Cuplikan%20layar%202026-12-14%20203843.png
+
+```text
+=== MULTI LINKED LIST ===
+Induk 1 : 101 <-> 102 <-> 103
+Induk 2 : 201 <-> 202
+Induk 3 : 301
+Jumlah induk : 3
+Jumlah anak pada induk 1 : 3
+
+Hapus anak 102 dari induk 1.
+Induk 1 : 101 <-> 103
+Induk 2 : 201 <-> 202
+Induk 3 : 301
+
+Hapus induk 2 beserta seluruh anaknya.
+Induk 1 : 101 <-> 103
+Induk 3 : 301
+
+Semua list telah dibersihkan. Jumlah induk: 0
+```
+
+### 3.2 Hasil Output Circular Linked List
+```text
+=== CIRCULAR LINKED LIST MAHASISWA ===
+Nama : Ali
+NIM  : 01
+JK   : L
+IPK  : 3.30
+
+Nama : Bobi
+NIM  : 02
+JK   : L
+IPK  : 3.71
+
+Nama : Hilmi
+NIM  : 08
+JK   : P
+IPK  : 3.30
+
+Nama : Danu
+NIM  : 04
+JK   : L
+IPK  : 4.00
+
+Nama : Eli
+NIM  : 05
+JK   : P
+IPK  : 3.40
+
+Nama : Fahmi
+NIM  : 06
+JK   : L
+IPK  : 3.45
+
+Nama : Gita
+NIM  : 07
+JK   : P
+IPK  : 3.75
+
+Nama : Cindi
+NIM  : 03
+JK   : P
+IPK  : 3.50
+```
+
+### 3.3 Pembahasan
+
+Pada pengujian Multi Linked List, program berhasil membentuk tiga elemen induk beserta list anaknya. Program juga berhasil menghapus anak bernilai 102 dari induk 1 dan menghapus induk 2 beserta seluruh anaknya. Setelah fungsi `delAll` dipanggil, jumlah induk menjadi 0.
+
+Pada pengujian Circular Linked List, data mahasiswa berhasil dimasukkan menggunakan operasi insertFirst, insertLast, dan insertAfter. Fungsi findElm mencari posisi berdasarkan NIM sehingga data baru dapat disisipkan setelah mahasiswa dengan NIM yang ditentukan.
+
+## 4. Kesimpulan
+
+Multi Linked List memungkinkan beberapa list saling terhubung melalui hubungan induk dan anak. Penghapusan elemen induk perlu disertai penghapusan seluruh anaknya agar memori tidak tertinggal. Circular Linked List menghubungkan simpul terakhir kembali ke simpul pertama dan dapat digunakan untuk mengelola data mahasiswa dengan operasi penyisipan, pencarian, penghapusan, serta pencetakan.
+
+## 5. Cara Compile dan Menjalankan Program
+
+Buka terminal VS Code pada folder `01_MultiLinkedList`, kemudian jalankan:
+```powershell
+g++ main.cpp multilist.cpp -o multilist
+.\multilist.exe
+```
+
+Buka terminal pada folder `02_CircularLinkedList`, kemudian jalankan:
+```powershell
+g++ main.cpp circularlist.cpp -o circularlist
+.\circularlist.exe
+```
+
+## Referensi
+[1] Modul Praktikum Struktur Data, Modul 13: Multi Linked List, halaman 92–101.
