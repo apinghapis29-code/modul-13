@@ -1,39 +1,29 @@
-#include "multilist.h"
+#include "circularlist.h"
+#include <iomanip>
 
 int main() {
-    listinduk L;
-    CreateList(L);
+    List L;
+    createList(L);
+    address P1 = createData("Danu", "04", 'L', 4.00f);
+    insertFirst(L, P1);
+    insertLast(L, createData("Fahmi", "06", 'L', 3.45f));
+    insertFirst(L, createData("Bobi", "02", 'L', 3.71f));
+    insertFirst(L, createData("Ali", "01", 'L', 3.30f));
+    insertLast(L, createData("Gita", "07", 'P', 3.75f));
 
-    // Membuat tiga elemen induk.
-    address peg1 = alokasi(1);
-    address peg2 = alokasi(2);
-    address peg3 = alokasi(3);
-    insertLast(L, peg1);
-    insertLast(L, peg2);
-    insertLast(L, peg3);
+    infotype key{}; key.nim = "07";
+    address found = findElm(L, key);
+    if (found) insertAfter(L, found, createData("Cindi", "03", 'P', 3.50f));
+    key.nim = "02"; found = findElm(L, key);
+    if (found) insertAfter(L, found, createData("Hilmi", "08", 'P', 3.30f));
+    key.nim = "04"; found = findElm(L, key);
+    if (found) insertAfter(L, found, createData("Eli", "05", 'P', 3.40f));
 
-    // Menambahkan elemen anak ke masing-masing induk.
-    insertLastAnak(peg1->lanak, alokasiAnak(101));
-    insertLastAnak(peg1->lanak, alokasiAnak(102));
-    insertLastAnak(peg1->lanak, alokasiAnak(103));
-    insertLastAnak(peg2->lanak, alokasiAnak(201));
-    insertLastAnak(peg2->lanak, alokasiAnak(202));
-    insertLastAnak(peg3->lanak, alokasiAnak(301));
-
-    cout << "=== MULTI LINKED LIST ===\n";
-    printInfo(L);
-    cout << "Jumlah induk : " << nbList(L) << '\n';
-    cout << "Jumlah anak pada induk 1 : " << nbListAnak(peg1->lanak) << '\n';
-
-    cout << "\nHapus anak 102 dari induk 1.\n";
-    delPAnak(peg1->lanak, 102);
+    cout << fixed << setprecision(2);
+    cout << "=== CIRCULAR LINKED LIST MAHASISWA ===\n";
     printInfo(L);
 
-    cout << "\nHapus induk 2 beserta seluruh anaknya.\n";
-    delP(L, 2);
-    printInfo(L);
-
-    delAll(L);
-    cout << "\nSemua list telah dibersihkan. Jumlah induk: " << nbList(L) << '\n';
+    // Membersihkan seluruh node agar tidak ada memory leak.
+    while (L.First) { address Hapus; deleteFirst(L, Hapus); dealokasi(Hapus); }
     return 0;
 }
